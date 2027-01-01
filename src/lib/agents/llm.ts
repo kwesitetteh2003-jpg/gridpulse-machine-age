@@ -33,7 +33,10 @@ async function completeOnce(
     body: JSON.stringify({
       model,
       temperature: 0.2,
-      max_tokens: 900,
+      // gpt-oss reasoning tokens count against the completion budget; 900 with default
+      // reasoning effort truncated the JSON and Groq rejected it ("Failed to validate JSON").
+      max_completion_tokens: 3000,
+      ...(model.includes("gpt-oss") ? { reasoning_effort: "low" } : {}),
       messages,
       response_format: {
         type: "json_schema",

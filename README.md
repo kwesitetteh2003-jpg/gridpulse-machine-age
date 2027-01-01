@@ -4,6 +4,9 @@ GridPulse helps clinics that lose grid power without warning keep vaccine cold r
 
 A judge can open the app and use it immediately. There is no login.
 
+- **Live app:** https://gridpulse-machine-age.vercel.app
+- **Source:** https://github.com/kwesitetteh2003-jpg/gridpulse-machine-age
+
 **Live weather is real. Clinic hardware, loads, battery state, diesel use, and cold-room temperature are simulated.** Outage windows are scenario inputs, not a live ECG feed.
 
 ## What you can do
