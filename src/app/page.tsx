@@ -140,7 +140,8 @@ function ControlRoomInner() {
         </h1>
         <p style={{ maxWidth: 720, color: "var(--muted)", fontSize: 18, lineHeight: 1.5 }}>
           GridPulse pulls live solar and weather for a clinic site, simulates the cold room and hybrid power plant, asks
-          AI agents for a dispatch plan, then lets a deterministic verifier accept or reject it.
+          AI agents for a candidate plan, then lets a physics selector and deterministic verifier keep only a plan that is
+          safe and no worse than the rule-based baseline.
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
           <span className="badge badge-live">
@@ -229,8 +230,18 @@ function ControlRoomInner() {
               </h2>
               <p style={{ color: "var(--muted)" }}>{preview.scenario.name}</p>
               {dispatch ? (
-                <div className={`badge ${dispatch.verification.guarantee === "verified" ? "badge-live" : "badge-warn"}`}>
-                  Verifier: {dispatch.verification.guarantee}
+                <div
+                  className={`badge ${
+                    dispatch.verification.guarantee === "verified"
+                      ? "badge-live"
+                      : dispatch.verification.guarantee === "cannot-guarantee"
+                        ? "badge-sim"
+                        : "badge-warn"
+                  }`}
+                >
+                  {dispatch.verification.guarantee === "cannot-guarantee"
+                    ? "Verifier: required plan held · residual risk disclosed"
+                    : `Verifier: ${dispatch.verification.guarantee}`}
                 </div>
               ) : (
                 <div className="badge badge-sim">Baseline preview · run agents for a verified plan</div>
@@ -290,6 +301,9 @@ function ControlRoomInner() {
           {comparison ? (
             <section className="panel" style={{ padding: 16, marginBottom: 16 }}>
               <div className="kicker">Same live weather, same scenario, three controllers</div>
+              {dispatch?.selection ? (
+                <p style={{ color: "var(--muted)", marginTop: 10 }}>{dispatch.selection.summary}</p>
+              ) : null}
               <div className="desktop-table" style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 10, fontSize: 14 }}>
                   <thead>
@@ -318,6 +332,31 @@ function ControlRoomInner() {
                   </tbody>
                 </table>
               </div>
+              {dispatch?.selection?.candidates?.length ? (
+                <div className="desktop-table" style={{ overflowX: "auto", marginTop: 16 }}>
+                  <div className="kicker">Candidate set scored by the physics selector</div>
+                  <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 10, fontSize: 14 }}>
+                    <thead>
+                      <tr style={{ textAlign: "left", color: "var(--muted)" }}>
+                        <th>Candidate</th>
+                        <th>Diesel L</th>
+                        <th>Primary breaches</th>
+                        <th>Required breaches</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dispatch.selection.candidates.map((row) => (
+                        <tr key={row.label} style={{ borderTop: "1px solid var(--line)" }}>
+                          <td>{row.label}{row.label === dispatch.selection.winnerLabel ? " · shipped" : ""}</td>
+                          <td className="mono">{row.dieselL.toFixed(2)}</td>
+                          <td className="mono">{row.breaches}</td>
+                          <td className="mono">{row.requiredBreaches}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
               <div className="mobile-cards" style={{ marginTop: 12 }}>
                 {comparison.map((row) => (
                   <article key={row.controller} style={{ border: "1px solid var(--line)", borderRadius: 14, padding: 12 }}>
@@ -332,6 +371,21 @@ function ControlRoomInner() {
                   </article>
                 ))}
               </div>
+              {dispatch?.selection?.candidates?.length ? (
+                <div className="mobile-cards" style={{ marginTop: 12 }}>
+                  {dispatch.selection.candidates.map((row) => (
+                    <article key={row.label} style={{ border: "1px solid var(--line)", borderRadius: 14, padding: 12 }}>
+                      <strong>
+                        {row.label}
+                        {row.label === dispatch.selection.winnerLabel ? " · shipped" : ""}
+                      </strong>
+                      <div className="mono" style={{ marginTop: 6, fontSize: 13 }}>
+                        Diesel {row.dieselL.toFixed(2)} L · primary breaches {row.breaches} · required breaches {row.requiredBreaches}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : null}
             </section>
           ) : null}
 

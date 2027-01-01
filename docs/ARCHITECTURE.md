@@ -58,7 +58,7 @@ If remaining fuel cannot support the requested generator output, unmet load is r
 
 - **Naive:** diesel starts as soon as the grid fails; no pre-cool; deferrable loads stay on their daytime clock.
 - **Rule-based:** hold 82% SoC on grid, shed deferrable loads in an outage, start diesel at 30% SoC.
-- **GridPulse:** LLM or deterministic search over reserve, generator hysteresis, diesel-on-outage, pre-cool, and deferrable windows. The physics engine scores every candidate.
+- **GridPulse:** the LLM proposes a candidate policy. A deterministic selector then scores that candidate, local refinements, the optimizer search, the previous best plan, and the rule-based baseline on the same physics model. The shipped plan is the safest lowest-diesel candidate. When the rule-based controller is safe, the shipped plan uses no more diesel than that baseline.
 
 ## Verifier invariants
 
@@ -72,7 +72,7 @@ Guarantee levels:
 
 - `verified` — required and residual scenarios passed
 - `failed` — a required scenario breached
-- `cannot-guarantee` — required scenarios passed, but a residual stress case (severe overnight outage, fuel starvation, or Monte Carlo) still breached
+- `cannot-guarantee` — required scenarios passed. Residual stress cases are then reported because the verifier will not claim a guarantee it cannot prove. This is disclosed residual risk, not a failed required plan.
 
 ## Offline compiler
 

@@ -40,7 +40,8 @@ describe("safety verifier", () => {
     expect(["verified", "cannot-guarantee"]).toContain(report.guarantee);
     if (!report.scenarios[1].passed) {
       expect(report.guarantee).toBe("cannot-guarantee");
-      expect(report.summary.toLowerCase()).toContain("cannot be guaranteed");
+      expect(report.summary.toLowerCase()).toContain("cannot prove");
+      expect(report.summary.toLowerCase()).toContain("required scenario");
     }
   });
 });

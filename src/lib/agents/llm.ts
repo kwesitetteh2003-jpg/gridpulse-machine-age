@@ -57,12 +57,38 @@ async function completeOnce(
   return { content, error: null, status: response.status };
 }
 
+let dispatchCallCount = 0;
+let dispatchCallCap = Number.POSITIVE_INFINITY;
+
+export function beginDispatchCallBudget(cap = 2) {
+  dispatchCallCount = 0;
+  dispatchCallCap = cap;
+}
+
+export function dispatchCallsUsed(): number {
+  return dispatchCallCount;
+}
+
+function budgetAvailable(): boolean {
+  return dispatchCallCount < dispatchCallCap;
+}
+
 export async function callStructuredLlm(
   messages: Array<{ role: "system" | "user"; content: string }>,
   jsonSchema: { name: string; strict: boolean; schema: unknown },
 ): Promise<LlmCallResult> {
   const started = Date.now();
   const config = readLlmConfig();
+  if (!budgetAvailable()) {
+    return {
+      ok: false,
+      model: config.model,
+      content: null,
+      error: "Dispatch LLM budget exhausted (2 calls max).",
+      usedFallbackModel: false,
+      latencyMs: Date.now() - started,
+    };
+  }
   const limit = checkRateLimit();
   if (!limit.ok) {
     return {
@@ -76,6 +102,7 @@ export async function callStructuredLlm(
   }
 
   recordLlmCall();
+  dispatchCallCount += 1;
   try {
     const primary = await completeOnce(config.model, messages, jsonSchema);
     if (primary.content) {
@@ -89,10 +116,11 @@ export async function callStructuredLlm(
       };
     }
     const retryable = primary.status === 429 || primary.status >= 500 || primary.status === 400;
-    if (retryable && config.fallbackModel !== config.model) {
+    if (retryable && config.fallbackModel !== config.model && budgetAvailable()) {
       const fallbackLimit = checkRateLimit();
       if (fallbackLimit.ok) {
         recordLlmCall();
+        dispatchCallCount += 1;
         const secondary = await completeOnce(config.fallbackModel, messages, jsonSchema);
         if (secondary.content) {
           return {

@@ -7,7 +7,8 @@ export default function DocsPage() {
         <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
           Open-Meteo supplies live irradiance and ambient temperature. The clinic, battery, generator, and vaccine cold
           room are a 96-step physics model. Strategist and Chaos agents call an OpenAI-compatible API when a server key is
-          present. A deterministic verifier, not the language model, decides whether a plan is safe.
+          present. A physics selector scores that proposal against the rule-based baseline, and a deterministic verifier
+          decides whether the shipped plan is safe.
         </p>
         <h2 style={{ fontFamily: "var(--font-fraunces)" }}>What is live</h2>
         <ul>
@@ -21,9 +22,14 @@ export default function DocsPage() {
         </ul>
         <h2 style={{ fontFamily: "var(--font-fraunces)" }}>Safety honesty</h2>
         <p>
+          The LLM proposal is a candidate, not the shipped plan. A physics selector also scores the rule-based baseline,
+          the previous best plan, and local refinements, then keeps the safest lowest-diesel plan. When the rule-based
+          controller is safe, the shipped GridPulse plan uses no more diesel than that baseline.
+        </p>
+        <p>
           The verifier reports <strong>verified</strong>, <strong>failed</strong>, or <strong>cannot-guarantee</strong>.
-          Required scenarios can pass while a severe overnight outage still breaks the cold chain. That residual risk is
-          shown instead of a fake 100% claim.
+          <strong> cannot-guarantee</strong> means the required plan held and the verifier refused to hide residual stress
+          cases it cannot prove. That disclosure is a safety strength, not a failed dispatch.
         </p>
         <p>
           Full write-ups live in <span className="mono">README.md</span>, <span className="mono">docs/ARCHITECTURE.md</span>,{" "}

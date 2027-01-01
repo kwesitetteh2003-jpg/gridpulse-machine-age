@@ -17,6 +17,7 @@ describe("edge policy compiler", () => {
     const bundle = compileEdgePolicy(site, weather, naivePolicy(site), verification);
     expect(bundle.rules.length).toBeGreaterThan(3);
     expect(bundle.shiftBrief).toContain("GRIDPULSE SHIFT BRIEF");
+    expect(bundle.shiftBrief).toContain("required plan held; residual risk disclosed");
     expect(bundle.mqtt.topic).toContain("kasoa");
     expect(bundle.homeAssistant).toContain("GridPulse");
   });

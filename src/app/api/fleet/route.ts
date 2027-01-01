@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { compareControllers } from "@/lib/compare";
-import { optimizePolicy } from "@/lib/physics/optimizer";
 import { defaultDemoScenario } from "@/lib/physics/scenario";
+import { refineAndSelectPlan } from "@/lib/physics/select";
 import { simulate, summarizeWeather } from "@/lib/physics/simulate";
 import { SITES } from "@/lib/sites";
 import { findBreaches } from "@/lib/verifier/safety";
@@ -17,9 +17,9 @@ export async function GET() {
     const sites = SITES.map((site) => {
       const weather = weatherBySite[site.id];
       const scenario = scenarioFor(weather);
-      const optimized = optimizePolicy(site, weather, [scenario]);
-      const comparison = compareControllers(site, weather, scenario, optimized.policy);
-      const sim = simulate(site, weather, optimized.policy, scenario);
+      const selected = refineAndSelectPlan({ site, weather, scenario });
+      const comparison = compareControllers(site, weather, scenario, selected.policy);
+      const sim = simulate(site, weather, selected.policy, scenario);
       return {
         site,
         liveWeather: summarizeWeather(weather),

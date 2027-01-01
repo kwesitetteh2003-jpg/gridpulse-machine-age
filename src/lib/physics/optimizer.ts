@@ -50,6 +50,13 @@ export function optimizePolicy(
     evalScenarios.push(severeOvernightScenario(weather));
   }
 
+  if (best) {
+    const seeded = scorePlan(site, weather, best, evalScenarios);
+    bestScore = seeded.score;
+    bestFeasible = seeded.feasible;
+    evaluated += 1;
+  }
+
   for (const batteryReserveSoc of reserves) {
     for (const generatorStartSoc of genStarts) {
       for (const precoolEnabled of precool) {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T05:15:48.165Z",
+  "generatedAt": "2027-01-01T06:06:36.947Z",
   "liveWeatherSource": "https://api.open-meteo.com/v1/forecast",
   "simulatedFacility": true,
   "planner": "deterministic GridPulse optimizer + physics verifier (LLM reserved for interactive dispatch)",
@@ -10,191 +10,191 @@
       "siteId": "accra-ridge",
       "name": "Accra Ridge Clinic",
       "country": "Ghana",
-      "weatherFetchedAt": "2027-01-01T05:15:47.704Z",
+      "weatherFetchedAt": "2027-01-01T06:06:36.475Z",
       "scenarios": 100,
       "controllers": {
         "naive": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 4.041095796875143,
-          "meanCo2Kg": 10.830136735625388,
-          "meanCostUsd": 9.38450295582124,
-          "meanMaxColdC": 5.933500767669873,
+          "meanDieselL": 4.040494919984374,
+          "meanCo2Kg": 10.828526385558128,
+          "meanCostUsd": 9.265319538303359,
+          "meanMaxColdC": 5.9424692282699985,
           "meanUnmetCriticalKwh": 0
         },
         "rule-based": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 1.0085640193240304,
-          "meanCo2Kg": 2.702951571788402,
-          "meanCostUsd": 5.810703681611894,
-          "meanMaxColdC": 5.724894359133735,
+          "meanDieselL": 1.0425122654014896,
+          "meanCo2Kg": 2.7939328712759925,
+          "meanCostUsd": 5.809274989492817,
+          "meanMaxColdC": 5.723800271075765,
           "meanUnmetCriticalKwh": 0
         },
         "gridpulse": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 0.9738442349648433,
-          "meanCo2Kg": 2.609902549705781,
-          "meanCostUsd": 5.4618144701384095,
-          "meanMaxColdC": 5.674235052286234,
+          "meanDieselL": 0.9667466726165932,
+          "meanCo2Kg": 2.5908810826124706,
+          "meanCostUsd": 5.687382886513092,
+          "meanMaxColdC": 5.661102980949504,
           "meanUnmetCriticalKwh": 0
         }
       },
-      "dieselReductionVsNaive": 0.759014810854549,
-      "co2ReductionVsNaive": 0.759014810854549
+      "dieselReductionVsNaive": 0.7607355802292824,
+      "co2ReductionVsNaive": 0.7607355802292824
     },
     {
       "siteId": "lagos",
       "name": "Lagos Mainland Clinic",
       "country": "Nigeria",
-      "weatherFetchedAt": "2027-01-01T05:15:47.705Z",
+      "weatherFetchedAt": "2027-01-01T06:06:36.475Z",
       "scenarios": 100,
       "controllers": {
         "naive": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 2.7089406249825636,
-          "meanCo2Kg": 7.259960874953274,
-          "meanCostUsd": 6.819864230562859,
-          "meanMaxColdC": 5.93093489179107,
+          "meanDieselL": 2.706163147089289,
+          "meanCo2Kg": 7.252517234199294,
+          "meanCostUsd": 6.765947022197131,
+          "meanMaxColdC": 5.9753574929335045,
           "meanUnmetCriticalKwh": 0
         },
         "rule-based": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 0.3573950714759848,
-          "meanCo2Kg": 0.9578187915556394,
-          "meanCostUsd": 4.53604967225507,
-          "meanMaxColdC": 5.748182247913684,
+          "meanDieselL": 0.33799280251478353,
+          "meanCo2Kg": 0.9058207107396197,
+          "meanCostUsd": 4.4286358899853,
+          "meanMaxColdC": 5.769305025087485,
           "meanUnmetCriticalKwh": 0
         },
         "gridpulse": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 0.32279108120897126,
-          "meanCo2Kg": 0.865080097640043,
-          "meanCostUsd": 4.618759495624455,
-          "meanMaxColdC": 5.664458646746715,
+          "meanDieselL": 0.316453872515841,
+          "meanCo2Kg": 0.8480963783424542,
+          "meanCostUsd": 4.401195589152411,
+          "meanMaxColdC": 5.648393442327592,
           "meanUnmetCriticalKwh": 0
         }
       },
-      "dieselReductionVsNaive": 0.8808423196019481,
-      "co2ReductionVsNaive": 0.8808423196019483
+      "dieselReductionVsNaive": 0.8830617906920304,
+      "co2ReductionVsNaive": 0.8830617906920304
     },
     {
       "siteId": "nairobi",
       "name": "Nairobi East Pharmacy Clinic",
       "country": "Kenya",
-      "weatherFetchedAt": "2027-01-01T05:15:47.705Z",
+      "weatherFetchedAt": "2027-01-01T06:06:36.475Z",
       "scenarios": 100,
       "controllers": {
         "naive": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 1.6555184507373755,
-          "meanCo2Kg": 4.436789447976165,
-          "meanCostUsd": 5.902261999495904,
-          "meanMaxColdC": 5.954726011550958,
+          "meanDieselL": 1.6807276215761715,
+          "meanCo2Kg": 4.504350025824141,
+          "meanCostUsd": 5.914699830631511,
+          "meanMaxColdC": 5.963900454228314,
           "meanUnmetCriticalKwh": 0
         },
         "rule-based": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 0.02246653064690334,
-          "meanCo2Kg": 0.060210302133700946,
-          "meanCostUsd": 3.800748037465671,
-          "meanMaxColdC": 5.742085911148422,
+          "meanDieselL": 0.03654053268996449,
+          "meanCo2Kg": 0.09792862760910487,
+          "meanCostUsd": 3.909996453127349,
+          "meanMaxColdC": 5.735761161790355,
           "meanUnmetCriticalKwh": 0
         },
         "gridpulse": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 0.01851593389201286,
-          "meanCo2Kg": 0.04962270283059447,
-          "meanCostUsd": 3.366666853005017,
-          "meanMaxColdC": 5.620970060800285,
+          "meanDieselL": 0.03046873653016285,
+          "meanCo2Kg": 0.08165621390083645,
+          "meanCostUsd": 3.555915737746161,
+          "meanMaxColdC": 5.62717952187555,
           "meanUnmetCriticalKwh": 0
         }
       },
-      "dieselReductionVsNaive": 0.9888156281896068,
-      "co2ReductionVsNaive": 0.9888156281896068
+      "dieselReductionVsNaive": 0.9818716988172126,
+      "co2ReductionVsNaive": 0.9818716988172126
     },
     {
       "siteId": "austin",
       "name": "Austin Resilience Clinic",
       "country": "United States",
-      "weatherFetchedAt": "2027-01-01T05:15:47.705Z",
+      "weatherFetchedAt": "2027-01-01T06:06:36.476Z",
       "scenarios": 100,
       "controllers": {
         "naive": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 2.7356462757801343,
-          "meanCo2Kg": 7.331532019090754,
-          "meanCostUsd": 9.205361197255154,
-          "meanMaxColdC": 5.841989947583214,
+          "meanDieselL": 2.9222981241115864,
+          "meanCo2Kg": 7.831758972619053,
+          "meanCostUsd": 9.608490071564754,
+          "meanMaxColdC": 5.867238020161268,
           "meanUnmetCriticalKwh": 0
         },
         "rule-based": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 0.017307216784021837,
-          "meanCo2Kg": 0.04638334098117852,
-          "meanCostUsd": 6.694421027294639,
-          "meanMaxColdC": 5.675163197146586,
+          "meanDieselL": 0.028637829213646625,
+          "meanCo2Kg": 0.07674938229257297,
+          "meanCostUsd": 7.113260866621991,
+          "meanMaxColdC": 5.661214355310522,
           "meanUnmetCriticalKwh": 0
         },
         "gridpulse": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 0.003236407475027058,
-          "meanCo2Kg": 0.008673572033072514,
-          "meanCostUsd": 6.637673894690452,
-          "meanMaxColdC": 5.56026061553664,
+          "meanDieselL": 0.010918573158668376,
+          "meanCo2Kg": 0.02926177606523125,
+          "meanCostUsd": 6.9863658991555475,
+          "meanMaxColdC": 5.575346539057221,
           "meanUnmetCriticalKwh": 0
         }
       },
-      "dieselReductionVsNaive": 0.9988169495801851,
-      "co2ReductionVsNaive": 0.998816949580185
+      "dieselReductionVsNaive": 0.9962637031901092,
+      "co2ReductionVsNaive": 0.996263703190109
     },
     {
       "siteId": "manila",
       "name": "Manila Bay Clinic",
       "country": "Philippines",
-      "weatherFetchedAt": "2027-01-01T05:15:47.705Z",
+      "weatherFetchedAt": "2027-01-01T06:06:36.476Z",
       "scenarios": 100,
       "controllers": {
         "naive": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 2.295853381313679,
-          "meanCo2Kg": 6.152887061920659,
-          "meanCostUsd": 8.39399638444692,
-          "meanMaxColdC": 6.014462065326881,
+          "meanDieselL": 2.31376232267538,
+          "meanCo2Kg": 6.200883024770016,
+          "meanCostUsd": 8.623634934481258,
+          "meanMaxColdC": 6.036658489780933,
           "meanUnmetCriticalKwh": 0
         },
         "rule-based": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 0.32233546846511124,
-          "meanCo2Kg": 0.8638590554864983,
-          "meanCostUsd": 6.4478584881686904,
-          "meanMaxColdC": 5.799942279825635,
+          "meanDieselL": 0.34136883246868277,
+          "meanCo2Kg": 0.9148684710160699,
+          "meanCostUsd": 6.626908555006023,
+          "meanMaxColdC": 5.801263589711249,
           "meanUnmetCriticalKwh": 0
         },
         "gridpulse": {
           "breachScenarios": 0,
           "breachRate": 0,
-          "meanDieselL": 0.2465569038372008,
-          "meanCo2Kg": 0.6607725022836982,
-          "meanCostUsd": 6.466017282609848,
-          "meanMaxColdC": 5.644815915468529,
+          "meanDieselL": 0.26902857786150125,
+          "meanCo2Kg": 0.7209965886688232,
+          "meanCostUsd": 6.6364717364156744,
+          "meanMaxColdC": 5.645527373875111,
           "meanUnmetCriticalKwh": 0
         }
       },
-      "dieselReductionVsNaive": 0.8926077310319697,
-      "co2ReductionVsNaive": 0.8926077310319696
+      "dieselReductionVsNaive": 0.8837267876544785,
+      "co2ReductionVsNaive": 0.8837267876544785
     }
   ]
 }

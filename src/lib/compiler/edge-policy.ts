@@ -86,7 +86,9 @@ action:
     `GRIDPULSE SHIFT BRIEF — ${site.name}`,
     `${site.locality}, ${site.country}`,
     `Weather source: Open-Meteo fetched ${weather.fetchedAt}`,
-    `Guarantee: ${verification.guarantee.toUpperCase()}`,
+    verification.guarantee === "cannot-guarantee"
+      ? "Guarantee: required plan held; residual risk disclosed (cannot-guarantee)"
+      : `Guarantee: ${verification.guarantee.toUpperCase()}`,
     verification.summary,
     "",
     "Technician actions",

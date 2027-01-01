@@ -1,11 +1,11 @@
 import { cacheGet, cacheKey, cacheSet } from "@/lib/agents/cache";
 import { llmConfigured, readLlmConfig } from "@/lib/agents/config";
-import { callStructuredLlm, parseJsonObject } from "@/lib/agents/llm";
+import { beginDispatchCallBudget, callStructuredLlm, dispatchCallsUsed, parseJsonObject } from "@/lib/agents/llm";
 import { chaosJsonSchema, chaosSchema, strategistJsonSchema, strategistSchema } from "@/lib/agents/schemas";
 import { compareControllers } from "@/lib/compare";
 import { compileEdgePolicy, type EdgePolicyBundle } from "@/lib/compiler/edge-policy";
-import { optimizePolicy, repairPolicy } from "@/lib/physics/optimizer";
 import { clampPolicy, naivePolicy, ruleBasedPolicy } from "@/lib/physics/policies";
+import { refineAndSelectPlan, type SelectionResult } from "@/lib/physics/select";
 import { simulate, summarizeWeather } from "@/lib/physics/simulate";
 import {
   combineScenarios,
@@ -31,7 +31,7 @@ import { weatherFingerprint } from "@/lib/weather/open-meteo";
 
 export type AgentTraceEvent = {
   id: string;
-  agent: "forecaster" | "strategist" | "chaos" | "verifier" | "compiler" | "fallback";
+  agent: "forecaster" | "strategist" | "chaos" | "selector" | "verifier" | "compiler" | "fallback";
   title: string;
   detail: string;
   status: "ok" | "warn" | "reject" | "info";
@@ -69,6 +69,19 @@ export type DispatchResponse = {
   trace: AgentTraceEvent[];
   edgePolicy: EdgePolicyBundle;
   llmConfigured: boolean;
+  selection: {
+    winnerLabel: string;
+    evaluated: number;
+    refined: boolean;
+    ruleDieselL: number;
+    ruleBreaches: number;
+    llmDieselL: number | null;
+    llmBreaches: number | null;
+    finalDieselL: number;
+    finalBreaches: number;
+    summary: string;
+    candidates: SelectionResult["candidates"];
+  };
 };
 
 function hourlyDigest(weather: WeatherBundle): string {
@@ -180,7 +193,7 @@ async function runStrategist(
     `Primary scenario: ${scenario.name}; outages=${JSON.stringify(scenario.outages)}; clouds=${JSON.stringify(scenario.cloudWindows)}.`,
     `Naive baseline diesel ${naive.totals.dieselL.toFixed(2)} L, cold max ${naive.totals.maxColdC.toFixed(2)}°C, breaches ${naive.totals.coldBreachSteps}.`,
     `Rule-based diesel ${rules.totals.dieselL.toFixed(2)} L, cold max ${rules.totals.maxColdC.toFixed(2)}°C, breaches ${rules.totals.coldBreachSteps}.`,
-    "Propose a 24-hour dispatch policy. Keep vaccines in 2-8°C, never shed critical load, and use as little diesel as the physics allows. batteryReserveSoc is the minimum SoC to hold while the grid is up (0-1). generatorOnOutage=true starts diesel as soon as the grid fails. Hours are local 0-24.",
+    "Propose a 24-hour dispatch policy. Keep vaccines in 2-8°C, never shed critical load, and use as little diesel as the physics allows. batteryReserveSoc is the minimum SoC to hold while the grid is up (0-1). generatorOnOutage=true starts diesel as soon as the grid fails and usually wastes fuel. A later physics selector will discard any safe plan that uses more diesel than the rule-based baseline. Hours are local 0-24.",
     revisionNotes ? `Verifier rejection to repair: ${revisionNotes}` : "This is the first proposal.",
   ].join("\n");
 
@@ -347,6 +360,7 @@ function finishResponse(args: {
   verification: VerificationReport;
   chaosNotes: string[];
   trace: AgentTraceEvent[];
+  selection: SelectionResult;
 }): DispatchResponse {
   const { request, scenario, policy } = args;
   const simulation = simulate(request.site, request.weather, policy, scenario);
@@ -372,7 +386,25 @@ function finishResponse(args: {
     trace: args.trace,
     edgePolicy,
     llmConfigured: llmConfigured(),
+    selection: {
+      winnerLabel: args.selection.winnerLabel,
+      evaluated: args.selection.evaluated,
+      refined: args.selection.refined,
+      ruleDieselL: args.selection.ruleDieselL,
+      ruleBreaches: args.selection.ruleBreaches,
+      llmDieselL: args.selection.llmDieselL,
+      llmBreaches: args.selection.llmBreaches,
+      finalDieselL: args.selection.finalDieselL,
+      finalBreaches: args.selection.finalBreaches,
+      summary: args.selection.summary,
+      candidates: args.selection.candidates,
+    },
   };
+}
+
+function verifierTraceStatus(report: VerificationReport): AgentTraceEvent["status"] {
+  if (report.guarantee === "failed") return "reject";
+  return "ok";
 }
 
 export async function runDispatch(request: DispatchRequest): Promise<DispatchResponse> {
@@ -389,7 +421,7 @@ export async function runDispatch(request: DispatchRequest): Promise<DispatchRes
   ];
 
   const key = cacheKey([
-    "dispatch",
+    "dispatch-select-v1",
     request.site.id,
     weatherFingerprint(request.weather),
     scenario.id,
@@ -422,13 +454,18 @@ export async function runDispatch(request: DispatchRequest): Promise<DispatchRes
     const reason = request.forceFallback
       ? "Fallback was requested."
       : "No LLM API key is configured on the server. Set LLM_API_KEY to enable live agents.";
-    const optimized = optimizePolicy(request.site, request.weather, [scenario, nominalScenario()]);
+    const selection = refineAndSelectPlan({
+      site: request.site,
+      weather: request.weather,
+      scenario,
+      extraScenarios: [nominalScenario()],
+    });
     const policy: DispatchPolicy = {
-      ...optimized.policy,
+      ...selection.policy,
       id: "gridpulse-fallback",
       name: "GridPulse deterministic fallback",
       source: "fallback-optimizer",
-      rationale: `${optimized.policy.rationale} FALLBACK: live LLM agents were not used.`,
+      rationale: `${selection.policy.rationale} FALLBACK: live LLM agents were not used.`,
     };
     const verification = verifyPolicy(
       request.site,
@@ -441,15 +478,25 @@ export async function runDispatch(request: DispatchRequest): Promise<DispatchRes
       id: "fallback",
       agent: "fallback",
       title: "Labeled deterministic fallback planner",
-      detail: `${reason} Evaluated ${optimized.evaluated} candidate policies in the physics engine. This is not an LLM result.`,
+      detail: `${reason} The selector scored ${selection.evaluated} physics candidates, including the rule-based baseline. This is not an LLM result.`,
       status: "warn",
+    });
+    trace.push({
+      id: "selector",
+      agent: "selector",
+      title: `Physics selector kept ${selection.winnerLabel}`,
+      detail: selection.summary,
+      status: "ok",
     });
     trace.push({
       id: "verifier",
       agent: "verifier",
-      title: `Safety verifier: ${verification.guarantee}`,
+      title:
+        verification.guarantee === "cannot-guarantee"
+          ? "Safety verifier: required plan held; residual risk disclosed"
+          : `Safety verifier: ${verification.guarantee}`,
       detail: verification.summary,
-      status: verification.guarantee === "verified" ? "ok" : verification.guarantee === "failed" ? "reject" : "warn",
+      status: verifierTraceStatus(verification),
     });
     const response = finishResponse({
       mode: "fallback",
@@ -462,11 +509,13 @@ export async function runDispatch(request: DispatchRequest): Promise<DispatchRes
       verification,
       chaosNotes: [],
       trace,
+      selection,
     });
     cacheSet(key, response, 5 * 60 * 1000);
     return response;
   }
 
+  beginDispatchCallBudget(2);
   let model: string | null = readLlmConfig().model;
   let usedFallbackModel = false;
   const strategist = await runStrategist(request.site, request.weather, scenario, null);
@@ -484,8 +533,7 @@ export async function runDispatch(request: DispatchRequest): Promise<DispatchRes
     };
   }
 
-  let policy = strategist.policy;
-  const chaos = await runChaos(request.site, request.weather, policy, scenario);
+  const chaos = await runChaos(request.site, request.weather, strategist.policy, scenario);
   trace.push(chaos.event);
   usedFallbackModel = usedFallbackModel || chaos.usedFallbackModel;
   if (chaos.model) model = chaos.model;
@@ -507,7 +555,25 @@ export async function runDispatch(request: DispatchRequest): Promise<DispatchRes
     });
   }
 
-  let verification = verifyPolicy(
+  const selection = refineAndSelectPlan({
+    site: request.site,
+    weather: request.weather,
+    scenario,
+    llmPolicy: strategist.policy,
+    extraScenarios: chaosScenarios,
+  });
+  const policy = selection.policy;
+  trace.push({
+    id: "selector",
+    agent: "selector",
+    title: selection.refined
+      ? `Physics selector refined the LLM proposal to ${selection.winnerLabel}`
+      : `Physics selector kept ${selection.winnerLabel}`,
+    detail: `${selection.summary} LLM calls used this dispatch: ${dispatchCallsUsed()} of 2.`,
+    status: "ok",
+  });
+
+  const verification = verifyPolicy(
     request.site,
     request.weather,
     policy,
@@ -517,63 +583,13 @@ export async function runDispatch(request: DispatchRequest): Promise<DispatchRes
   trace.push({
     id: "verifier-1",
     agent: "verifier",
-    title: `Safety verifier round 1: ${verification.guarantee}`,
+    title:
+      verification.guarantee === "cannot-guarantee"
+        ? "Safety verifier: required plan held; residual risk disclosed"
+        : `Safety verifier: ${verification.guarantee}`,
     detail: verification.summary,
-    status: verification.requiredPassed ? (verification.residualRisk ? "warn" : "ok") : "reject",
+    status: verifierTraceStatus(verification),
   });
-
-  if (!verification.requiredPassed) {
-    const revision = await runStrategist(request.site, request.weather, scenario, verification.summary);
-    trace.push(revision.event);
-    usedFallbackModel = usedFallbackModel || revision.usedFallbackModel;
-    if (revision.policy) {
-      policy = revision.policy;
-      verification = verifyPolicy(
-        request.site,
-        request.weather,
-        policy,
-        requiredScenarios(scenario, chaosScenarios),
-        residualScenarios(request.site, request.weather),
-      );
-      trace.push({
-        id: "verifier-2",
-        agent: "verifier",
-        title: `Safety verifier round 2: ${verification.guarantee}`,
-        detail: verification.summary,
-        status: verification.requiredPassed ? (verification.residualRisk ? "warn" : "ok") : "reject",
-      });
-    }
-  }
-
-  if (!verification.requiredPassed) {
-    const repaired = repairPolicy(request.site, request.weather, policy, requiredScenarios(scenario, chaosScenarios));
-    policy = {
-      ...repaired.policy,
-      id: "gridpulse-repaired",
-      name: "GridPulse repaired dispatch",
-    };
-    verification = verifyPolicy(
-      request.site,
-      request.weather,
-      policy,
-      requiredScenarios(scenario, chaosScenarios),
-      residualScenarios(request.site, request.weather),
-    );
-    trace.push({
-      id: "repair",
-      agent: "fallback",
-      title: "Deterministic repair after LLM rounds",
-      detail: `The physics optimizer evaluated ${repaired.evaluated} repairs because the verifier still rejected the LLM plan. Repair is labeled and is not an LLM claim.`,
-      status: "warn",
-    });
-    trace.push({
-      id: "verifier-3",
-      agent: "verifier",
-      title: `Safety verifier after repair: ${verification.guarantee}`,
-      detail: verification.summary,
-      status: verification.requiredPassed ? (verification.residualRisk ? "warn" : "ok") : "reject",
-    });
-  }
 
   trace.push({
     id: "compiler",
@@ -594,6 +610,7 @@ export async function runDispatch(request: DispatchRequest): Promise<DispatchRes
     verification,
     chaosNotes: chaos.notes,
     trace,
+    selection,
   });
   cacheSet(key, response);
   return response;

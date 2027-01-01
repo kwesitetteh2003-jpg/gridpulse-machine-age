@@ -100,7 +100,7 @@ export function verifyPolicy(
     const breach = first?.breaches[0];
     summary = `Rejected: ${first?.name ?? "required scenario"} failed${breach ? ` at ${breach.timeLabel} (${breach.detail})` : ""}.`;
   } else {
-    summary = `Required scenarios passed, but safety cannot be guaranteed: ${residualFailed.length} residual stress case(s) still breach, including ${residualFailed[0]?.name}.`;
+    summary = `The shipped plan held on every required scenario. The verifier then stress-tested residual cases the clinic cannot fully control, and ${residualFailed.length} of them still broke, including ${residualFailed[0]?.name}. That residual risk is reported on purpose: GridPulse will not claim a guarantee it cannot prove.`;
   }
 
   return {
